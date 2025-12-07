@@ -6,6 +6,7 @@ from app.routes import evaluation_router
 from app.routes import stackstorm_router
 from app.routes import session_router
 from app.lib.config import config
+from app.lib.database import mongodb
 
 # Conditionally enable/disable Swagger UI and API documentation
 docs_url = "/docs" if config.SWAGGER_UI else None
@@ -18,6 +19,19 @@ app = FastAPI(
     redoc_url=redoc_url,
     openapi_url=openapi_url
 )
+
+
+# Startup and shutdown events for MongoDB
+@app.on_event("startup")
+async def startup_db_client():
+    """Initialize MongoDB connection on application startup."""
+    await mongodb.connect()
+
+
+@app.on_event("shutdown")
+async def shutdown_db_client():
+    """Close MongoDB connection on application shutdown."""
+    await mongodb.disconnect()
 
 # Rate limiting setup
 limiter = Limiter(key_func=get_remote_address)
@@ -39,4 +53,8 @@ async def read_root():
 
 @app.get("/health")
 async def health_check():
-    return {"status": "healthy"}
+    db_healthy = await mongodb.health_check()
+    return {
+        "status": "healthy" if db_healthy else "degraded",
+        "database": "connected" if db_healthy else "disconnected"
+    }

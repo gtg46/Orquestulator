@@ -1,16 +1,45 @@
 services:
+  mongodb:
+    image: mongo:7.0
+    container_name: orquestulator-mongodb
+    ports:
+      - "27017:27017"
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME=orquestulator
+      - MONGO_INITDB_ROOT_PASSWORD=changeme_in_production
+      - MONGO_INITDB_DATABASE=orquestulator
+    volumes:
+      - mongodb_data:/data/db
+      - ./backend/init-mongo.js:/docker-entrypoint-initdb.d/init-mongo.js:ro
+    networks:
+      - orquestulator-network
+    healthcheck:
+      test: echo 'db.runCommand("ping").ok' | mongosh localhost:27017/test --quiet
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   backend:
     build:
       context: ./backend
       dockerfile: Dockerfile
     environment:
       - PYTHONPATH=/orquestulator
+      - MONGODB_HOST=mongodb
+      - MONGODB_PORT=27017
+      - MONGODB_DATABASE=orquestulator
+      - MONGODB_USERNAME=orquestulator
+      - MONGODB_PASSWORD=changeme_in_production
+      - MONGODB_AUTH_SOURCE=admin
     volumes:
       - ./backend/config:/orquestulator/config:ro
     networks:
       - orquestulator-network
     expose:
       - "7618"
+    depends_on:
+      mongodb:
+        condition: service_healthy
 
   frontend:
     build:
@@ -34,6 +63,9 @@ services:
     depends_on:
       - frontend
       - backend
+
+volumes:
+  mongodb_data:
 
 networks:
   orquestulator-network:

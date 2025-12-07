@@ -7,3 +7,4 @@ orquesta
 httpx
 slowapi
 python-dotenv
+motor==3.3.2

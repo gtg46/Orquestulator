@@ -45,6 +45,17 @@ class Config:
             "STACKSTORM_CONNECTIONS_CONFIG", "./config/stackstorm-connections.json"
         )
 
+        # MongoDB Configuration
+        self.MONGODB_URL = os.getenv("MONGODB_URL", None)
+        self.MONGODB_HOST = os.getenv("MONGODB_HOST", "localhost")
+        self.MONGODB_PORT = int(os.getenv("MONGODB_PORT", "27017"))
+        self.MONGODB_DATABASE = os.getenv("MONGODB_DATABASE", "orquestulator")
+        self.MONGODB_USERNAME = os.getenv("MONGODB_USERNAME", "")
+        self.MONGODB_PASSWORD = os.getenv("MONGODB_PASSWORD", "")
+        self.MONGODB_AUTH_SOURCE = os.getenv("MONGODB_AUTH_SOURCE", "admin")
+        self.MONGODB_MIN_POOL_SIZE = int(os.getenv("MONGODB_MIN_POOL_SIZE", "5"))
+        self.MONGODB_MAX_POOL_SIZE = int(os.getenv("MONGODB_MAX_POOL_SIZE", "50"))
+
         # Load StackStorm connections
         self._stackstorm_connections = None
         self._load_stackstorm_connections()
@@ -104,6 +115,27 @@ class Config:
             "secure": self.SESSION_COOKIE_SECURE,
             "samesite": self.SESSION_COOKIE_SAMESITE,
         }
+
+    def get_mongodb_url(self) -> str:
+        """Build MongoDB connection URL from components or return provided URL."""
+        # If full URL provided, use it (for flexibility)
+        if self.MONGODB_URL:
+            return self.MONGODB_URL
+        
+        # Build URL from components
+        if self.MONGODB_USERNAME and self.MONGODB_PASSWORD:
+            # With authentication
+            return (
+                f"mongodb://{self.MONGODB_USERNAME}:{self.MONGODB_PASSWORD}"
+                f"@{self.MONGODB_HOST}:{self.MONGODB_PORT}"
+                f"/{self.MONGODB_DATABASE}?authSource={self.MONGODB_AUTH_SOURCE}"
+            )
+        else:
+            # Without authentication (local dev)
+            return (
+                f"mongodb://{self.MONGODB_HOST}:{self.MONGODB_PORT}"
+                f"/{self.MONGODB_DATABASE}"
+            )
 
 
 # Global configuration instance
