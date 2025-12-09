@@ -6,19 +6,16 @@ on:
       - 'master'
     tags:
       - 'v*'
-  pull_request:
-    branches:
-      - 'master'
 
 jobs:
   build-and-push-frontend:
     name: Build and Push Frontend Container Image
     runs-on: ubuntu-latest
-    # permissions:
-    #   packages: write
-    #   contents: write
-    #   attestations: write
-    #   id-token: write
+    permissions:
+      packages: write
+      contents: write
+      attestations: write
+      id-token: write
     steps:
       - name: Check out the repo
         uses: actions/checkout@v5
@@ -30,9 +27,9 @@ jobs:
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: gtg46/orquestulator-frontend
+          images: ghcr.io/gtg46/orquestulator-frontend
 
-      - name: Log in to Docker Hub
+      - name: Log in to GHCR
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
@@ -44,6 +41,43 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: frontend/
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+
+  build-and-push-backend:
+    name: Build and Push Backend Container Image
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+      contents: write
+      attestations: write
+      id-token: write
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v5
+        with:
+          sparse-checkout: |
+            backend/
+      
+      - name: Set Image Tags
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/gtg46/orquestulator-backend
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push Docker image
+        id: push
+        uses: docker/build-push-action@v6
+        with:
+          context: backend/
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
